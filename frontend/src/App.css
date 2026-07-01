@@ -83,6 +83,24 @@ h1 {
   display: flex;
   gap: 0.75rem;
   margin-bottom: 1rem;
+  align-items: flex-end;
+}
+
+.filter-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  flex: 1;
+}
+
+.filter-field-status {
+  flex: 0 0 auto;
+}
+
+.filter-label {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #374151;
 }
 
 .filters select {

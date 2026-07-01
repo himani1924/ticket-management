@@ -3,20 +3,24 @@ import { Link } from 'react-router-dom';
 import { api } from '../api/client';
 import ErrorMessage from '../components/ErrorMessage';
 import TicketList from '../components/TicketList';
+import { useDebouncedValue } from '../hooks/useDebouncedValue';
+
+const SEARCH_DEBOUNCE_MS = 300;
 
 export default function TicketListPage() {
   const [tickets, setTickets] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [q, setQ] = useState('');
+  const [searchInput, setSearchInput] = useState('');
   const [status, setStatus] = useState('');
+  const debouncedQ = useDebouncedValue(searchInput.trim(), SEARCH_DEBOUNCE_MS);
 
   const loadTickets = useCallback(async () => {
     setLoading(true);
     setError('');
     try {
       const data = await api.getTickets({
-        q: q.trim() || undefined,
+        q: debouncedQ || undefined,
         status: status || undefined,
       });
       setTickets(data);
@@ -25,11 +29,10 @@ export default function TicketListPage() {
     } finally {
       setLoading(false);
     }
-  }, [q, status]);
+  }, [debouncedQ, status]);
 
   useEffect(() => {
-    const timer = setTimeout(loadTickets, 300);
-    return () => clearTimeout(timer);
+    loadTickets();
   }, [loadTickets]);
 
   return (
@@ -44,9 +47,9 @@ export default function TicketListPage() {
       <TicketList
         tickets={tickets}
         loading={loading}
-        q={q}
+        searchInput={searchInput}
         status={status}
-        onQChange={setQ}
+        onSearchChange={setSearchInput}
         onStatusChange={setStatus}
       />
     </div>

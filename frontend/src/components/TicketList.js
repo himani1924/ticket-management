@@ -5,24 +5,37 @@ function statusClass(status) {
   return `status-badge status-${status.replace(/\s+/g, '-').toLowerCase()}`;
 }
 
-export default function TicketList({ tickets, loading, q, status, onQChange, onStatusChange }) {
+export default function TicketList({
+  tickets,
+  loading,
+  searchInput,
+  status,
+  onSearchChange,
+  onStatusChange,
+}) {
   return (
     <div className="panel">
       <div className="filters">
-        <input
-          type="search"
-          placeholder="Search title or description..."
-          value={q}
-          onChange={(e) => onQChange(e.target.value)}
-        />
-        <select value={status} onChange={(e) => onStatusChange(e.target.value)}>
-          <option value="">All statuses</option>
-          {STATUSES.map((s) => (
-            <option key={s} value={s}>
-              {s}
-            </option>
-          ))}
-        </select>
+        <label className="filter-field">
+          <span className="filter-label">Search</span>
+          <input
+            type="search"
+            placeholder="Search title or description..."
+            value={searchInput}
+            onChange={(e) => onSearchChange(e.target.value)}
+          />
+        </label>
+        <label className="filter-field filter-field-status">
+          <span className="filter-label">Status</span>
+          <select value={status} onChange={(e) => onStatusChange(e.target.value)}>
+            <option value="">All statuses</option>
+            {STATUSES.map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
+          </select>
+        </label>
       </div>
 
       {loading ? (
