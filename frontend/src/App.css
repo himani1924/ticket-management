@@ -50,6 +50,20 @@ a:hover {
   padding: 1.5rem;
 }
 
+.page-nav {
+  margin-bottom: 1rem;
+}
+
+.page-nav a {
+  font-size: 0.95rem;
+}
+
+.page-header h1,
+h1 {
+  margin: 0 0 1rem;
+  font-size: 1.5rem;
+}
+
 .page-header {
   display: flex;
   justify-content: space-between;
@@ -69,6 +83,10 @@ a:hover {
   display: flex;
   gap: 0.75rem;
   margin-bottom: 1rem;
+}
+
+.filters select {
+  min-width: 10rem;
 }
 
 .filters input,
@@ -117,6 +135,20 @@ a:hover {
   font: inherit;
 }
 
+.ticket-form button:disabled,
+.comment-form button:disabled,
+.transition-buttons button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.form-actions {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  margin-top: 0.5rem;
+}
+
 .transition-buttons {
   display: flex;
   flex-wrap: wrap;
@@ -131,6 +163,11 @@ a:hover {
   color: #111827;
 }
 
+.button-link:hover {
+  text-decoration: none;
+  filter: brightness(0.95);
+}
+
 .button-link.primary {
   background: #2563eb;
   color: #fff;
@@ -143,6 +180,16 @@ a:hover {
   padding: 0.75rem;
   border-radius: 4px;
   margin-bottom: 0.75rem;
+}
+
+.error-banner__message {
+  margin: 0;
+}
+
+.error-banner__details {
+  margin: 0.5rem 0 0;
+  padding-left: 1.25rem;
+  font-size: 0.9rem;
 }
 
 .muted {

@@ -1,21 +1,25 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { api } from '../api/client';
+import ErrorMessage from './ErrorMessage';
 
-export default function CommentSection({ ticketId, comments: initialComments = [], onCommentAdded }) {
+export default function CommentSection({ ticketId, comments: initialComments = [] }) {
   const [comments, setComments] = useState(initialComments);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    setComments(initialComments);
+  }, [ticketId, initialComments]);
 
   async function handleSubmit(e) {
     e.preventDefault();
     setError('');
     setSubmitting(true);
     try {
-      const comment = await api.addComment(ticketId, message);
+      const comment = await api.addComment(ticketId, message.trim());
       setComments((prev) => [...prev, comment]);
       setMessage('');
-      onCommentAdded?.(comment);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -43,13 +47,14 @@ export default function CommentSection({ ticketId, comments: initialComments = [
       )}
 
       <form onSubmit={handleSubmit} className="comment-form">
-        {error && <div className="error-banner">{error}</div>}
+        <ErrorMessage message={error} />
         <textarea
           value={message}
           onChange={(e) => setMessage(e.target.value)}
           placeholder="Add a comment..."
           rows={3}
           required
+          disabled={submitting}
         />
         <button type="submit" disabled={submitting}>
           {submitting ? 'Posting...' : 'Post comment'}

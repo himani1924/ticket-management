@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api/client';
+import ErrorMessage from '../components/ErrorMessage';
 import TicketList from '../components/TicketList';
 
 export default function TicketListPage() {
@@ -15,12 +16,12 @@ export default function TicketListPage() {
     setError('');
     try {
       const data = await api.getTickets({
-        q: q || undefined,
+        q: q.trim() || undefined,
         status: status || undefined,
       });
       setTickets(data);
     } catch (err) {
-      setError(err.message);
+      setError(err.message || 'Failed to load tickets');
     } finally {
       setLoading(false);
     }
@@ -39,7 +40,7 @@ export default function TicketListPage() {
           New ticket
         </Link>
       </div>
-      {error && <div className="error-banner">{error}</div>}
+      <ErrorMessage message={error} />
       <TicketList
         tickets={tickets}
         loading={loading}
