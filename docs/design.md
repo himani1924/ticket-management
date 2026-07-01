@@ -341,6 +341,26 @@ List tickets with optional search and status filter.
 | **Pagination** | None in Core |
 | **Response** | `200` — array of ticket objects |
 
+**Query approach (efficiency at current scale)**
+
+| Filter | SQL | Index use |
+|--------|-----|-----------|
+| `status` | `t.status = ANY($1)` | Uses B-tree `tickets_status_index` when statuses are selective |
+| `q` | `(title ILIKE $1 OR description ILIKE $1)` | Sequential scan on `tickets`; acceptable for seed-scale row counts |
+| Combined | `WHERE (ILIKE …) AND (status = ANY(…))` | Status index may narrow rows before text match |
+
+Implementation: [`backend/src/queries/ticketListQuery.js`](../backend/src/queries/ticketListQuery.js). User input is always bound as parameters. ILIKE wildcards (`%`, `_`) in `q` are escaped so searches are literal. Full-text search (`tsvector`/GIN) is not used in Core — add when ticket volume grows beyond thousands of rows.
+
+**Examples**
+
+```
+GET /api/tickets
+GET /api/tickets?q=password
+GET /api/tickets?status=Open
+GET /api/tickets?status=Open,In Progress
+GET /api/tickets?q=dashboard&status=In Progress
+```
+
 **Ticket object (list item)**
 
 ```json

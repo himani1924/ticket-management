@@ -2,6 +2,7 @@ const { z } = require('zod');
 const { query } = require('../db');
 const { NotFoundError, ValidationError, InvalidTransitionError } = require('../errors');
 const { canTransition, VALID_STATUSES } = require('../stateMachine');
+const { buildTicketListQuery, parseListTicketsQuery } = require('../queries/ticketListQuery');
 const userService = require('./userService');
 
 const PRIORITIES = ['Low', 'Medium', 'High'];
@@ -87,34 +88,10 @@ async function validateAssignedTo(assignedTo) {
   }
 }
 
-async function listTickets({ q, status }) {
-  const conditions = [];
-  const params = [];
-
-  if (q) {
-    params.push(`%${q}%`);
-    conditions.push(`(t.title ILIKE $${params.length} OR t.description ILIKE $${params.length})`);
-  }
-
-  if (status) {
-    const statuses = status.split(',').map((s) => s.trim()).filter(Boolean);
-    const invalid = statuses.filter((s) => !VALID_STATUSES.includes(s));
-    if (invalid.length > 0) {
-      throw new ValidationError('Validation failed', [
-        { field: 'status', message: `Invalid status: ${invalid.join(', ')}` },
-      ]);
-    }
-    if (statuses.length > 0) {
-      params.push(statuses);
-      conditions.push(`t.status = ANY($${params.length})`);
-    }
-  }
-
-  const where = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
-  const result = await query(
-    `${ticketSelect} ${where} ORDER BY t.updated_at DESC`,
-    params
-  );
+async function listTickets(queryParams) {
+  const { q, status } = parseListTicketsQuery(queryParams);
+  const { sql, params } = buildTicketListQuery({ q, status });
+  const result = await query(sql, params);
   return result.rows.map(mapTicket);
 }
 

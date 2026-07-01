@@ -91,6 +91,48 @@ describe('Ticket API integration', () => {
       expect(res.status).toBe(200);
       expect(res.body.every((t) => t.status === 'Open')).toBe(true);
     });
+
+    test('supports multiple comma-separated statuses', async () => {
+      const res = await request(app)
+        .get('/api/tickets')
+        .query({ status: 'Open,In Progress' });
+      expect(res.status).toBe(200);
+      expect(
+        res.body.every((t) => t.status === 'Open' || t.status === 'In Progress')
+      ).toBe(true);
+    });
+
+    test('combined q and status use AND semantics', async () => {
+      const created = await createTicket({
+        title: 'CombinedFilterTicketABC',
+        description: 'filter combo test',
+      });
+
+      const match = await request(app)
+        .get('/api/tickets')
+        .query({ q: 'CombinedFilterTicketABC', status: 'Open' });
+      expect(match.body.some((t) => t.id === created.body.id)).toBe(true);
+
+      const noMatch = await request(app)
+        .get('/api/tickets')
+        .query({ q: 'CombinedFilterTicketABC', status: 'Closed' });
+      expect(noMatch.body.some((t) => t.id === created.body.id)).toBe(false);
+    });
+
+    test('keyword search matches description', async () => {
+      await createTicket({
+        title: 'Generic title',
+        description: 'UniqueDescriptionPhraseXYZ',
+      });
+
+      const res = await request(app)
+        .get('/api/tickets')
+        .query({ q: 'uniquedescriptionphrase' });
+      expect(res.status).toBe(200);
+      expect(res.body.some((t) => t.description.includes('UniqueDescriptionPhraseXYZ'))).toBe(
+        true
+      );
+    });
   });
 
   describe('GET /api/tickets/:id — get ticket by id', () => {

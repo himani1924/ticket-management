@@ -6,10 +6,7 @@ const router = express.Router();
 
 router.get('/', async (req, res, next) => {
   try {
-    const tickets = await ticketService.listTickets({
-      q: req.query.q,
-      status: req.query.status,
-    });
+    const tickets = await ticketService.listTickets(req.query);
     res.json(tickets);
   } catch (err) {
     next(err);
