@@ -172,8 +172,18 @@ Root `README.md` must include:
 - File attachments
 - Audit log beyond `createdAt` / `updatedAt`
 
+## Confirmed Decisions (Core)
+
+See [docs/design.md](docs/design.md) for full technical design. Summary:
+
+- **Identity:** `X-User-Id` header on writes; UI user picker backed by `localStorage`; `createdBy` set server-side.
+- **Status API:** `PATCH /api/tickets/:id` only; field edits allowed in terminal states; status frozen in terminal states.
+- **Priority:** `Low`, `Medium`, `High`; default `Medium`.
+- **Search:** case-insensitive `ILIKE` on title + description; `status` comma-separated; AND semantics; sort `updatedAt DESC`.
+- **Edge cases:** no delete; comments on any ticket; no pagination in Core.
+
 ## Conventions
 
 - Prefer small, reviewable changes; match existing folder and naming patterns.
-- Do not add dependencies without clear need.
+- Do not add dependencies unless clear need.
 - Invalid state transitions are a **backend** concern; the UI may hide invalid actions but must not be the only enforcement.
