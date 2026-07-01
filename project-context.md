@@ -109,8 +109,8 @@ REST-style JSON API under a prefix such as `/api`. Suggested surface (adjust nam
   - Query params: `q` (search title/description), `status` (single or comma-separated)
 - `GET /api/tickets/:id` — detail including comments
 - `POST /api/tickets` — create (`Open` by default)
-- `PATCH /api/tickets/:id` — update fields; status changes must go through the state machine
-- Optional: `POST /api/tickets/:id/transitions` with `{ "status": "In Progress" }` for explicit transitions
+- `PATCH /api/tickets/:id` — update title, description, priority, assignee (not status)
+- `POST /api/tickets/:id/transitions` with `{ "status": "In Progress" }` — status changes via state machine
 
 ### Comments
 
@@ -177,7 +177,7 @@ Root `README.md` must include:
 See [docs/design.md](docs/design.md) for full technical design. Summary:
 
 - **Identity:** `X-User-Id` header on writes; UI user picker backed by `localStorage`; `createdBy` set server-side.
-- **Status API:** `PATCH /api/tickets/:id` only; field edits allowed in terminal states; status frozen in terminal states.
+- **Status API:** `POST /api/tickets/:id/transitions` for status changes; `PATCH /api/tickets/:id` for field edits only; field edits allowed in terminal states; status frozen in terminal states.
 - **Priority:** `Low`, `Medium`, `High`; default `Medium`.
 - **Search:** case-insensitive `ILIKE` on title + description; `status` comma-separated; AND semantics; sort `updatedAt DESC`.
 - **Edge cases:** no delete; comments on any ticket; no pagination in Core.

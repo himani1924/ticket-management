@@ -246,20 +246,34 @@ flowchart LR
 
 ---
 
-### TASK-API-10: PATCH /api/tickets/:id (update and transitions)
+### TASK-API-10: PATCH /api/tickets/:id (field updates)
+
+- **Epic:** Backend API
+- **Deliverables:** `backend/src/routes/tickets.js`, `backend/src/services/ticketService.js`
+- **Depends on:** TASK-API-05, TASK-API-09
+- **Status:** Done
+- **Acceptance criteria:**
+  - **Given** valid partial fields, **when** `PATCH /api/tickets/:id` is called, **then** only provided fields and `updatedAt` change.
+  - **Given** a request body that includes `status`, **when** `PATCH` is called, **then** the API responds with `400` and the database status is unchanged.
+  - **Given** a ticket in a terminal state, **when** `PATCH` updates `title` without changing `status`, **then** the response is `200`.
+- **Maps to:** AC-API-08, AC-SM-11, AC-SM-12
+- **Suggested test:** INT
+
+---
+
+### TASK-API-10b: POST /api/tickets/:id/transitions (status changes)
 
 - **Epic:** Backend API
 - **Deliverables:** `backend/src/routes/tickets.js`, `backend/src/services/ticketService.js`, `backend/src/stateMachine.js`
 - **Depends on:** TASK-API-05, TASK-API-09
 - **Status:** Done
 - **Acceptance criteria:**
-  - **Given** valid partial fields, **when** `PATCH /api/tickets/:id` is called, **then** only provided fields and `updatedAt` change.
-  - **Given** each allowed transition (`Open→In Progress`, `Open→Cancelled`, `In Progress→Resolved`, `In Progress→Cancelled`, `Resolved→Closed`), **when** `PATCH` sets `status`, **then** the response is `200` and status is updated.
-  - **Given** an invalid transition (e.g. `Open→Closed`), **when** `PATCH` is called, **then** the API responds with `422` and the database status is unchanged.
-  - **Given** a ticket in `Closed` or `Cancelled`, **when** `PATCH` attempts a status change, **then** the API responds with `422`.
-  - **Given** a ticket in a terminal state, **when** `PATCH` updates `title` without changing `status`, **then** the response is `200`.
-  - **Given** `Open` ticket, **when** `PATCH` sets `status` to `In Progress` and updates `title` in one request, **then** both changes persist.
-- **Maps to:** AC-API-08, AC-SM-01 – AC-SM-11, AC-API-20
+  - **Given** each allowed transition (`Open→In Progress`, `Open→Cancelled`, `In Progress→Resolved`, `In Progress→Cancelled`, `Resolved→Closed`), **when** `POST .../transitions` sets `status`, **then** the response is `200` and status is updated.
+  - **Given** an invalid transition (e.g. `Open→Closed`), **when** `POST .../transitions` is called, **then** the API responds with `422` and the database status is unchanged.
+  - **Given** a ticket in `Closed` or `Cancelled`, **when** `POST .../transitions` attempts a status change, **then** the API responds with `422`.
+  - **Given** an `Open` ticket, **when** `PATCH` updates `title` and then `POST .../transitions` sets `status` to `In Progress`, **then** both changes persist.
+  - **Given** a successful transition, **when** the response is inspected, **then** it includes `allowedTransitions` for the new status.
+- **Maps to:** AC-SM-01 – AC-SM-10, AC-API-20
 - **Suggested test:** INT
 
 ---
@@ -424,7 +438,7 @@ flowchart LR
 - **Acceptance criteria:**
   - **Given** `stateMachine.test.js`, **when** `npx jest tests/stateMachine.test.js` runs, **then** all 5 valid transition pairs pass.
   - **Given** the same test file, **when** run, **then** representative invalid pairs (e.g. `Open→Closed`, `Closed→Open`, `Cancelled→In Progress`) fail.
-  - **Given** same-status input, **when** `canTransition` is called, **then** it returns `true` (no-op).
+  - **Given** same-status input, **when** `canTransition` is called, **then** it returns `false` (not a valid transition).
 - **Maps to:** AC-SM-01 – AC-SM-09
 - **Suggested test:** UNIT
 
@@ -434,10 +448,10 @@ flowchart LR
 
 - **Epic:** Tests
 - **Deliverables:** `backend/tests/tickets.integration.test.js`
-- **Depends on:** TASK-API-10, TASK-DB-04
-- **Status:** Pending verification
+- **Depends on:** TASK-API-10b, TASK-DB-04
+- **Status:** Done
 - **Acceptance criteria:**
-  - **Given** a test database with migrations and seeds, **when** `npm test` runs, **then** each of the 5 allowed transitions returns `200` via `PATCH /api/tickets/:id`.
+  - **Given** a test database with migrations and seeds, **when** `npm test` runs, **then** each of the 5 allowed transitions returns `200` via `POST /api/tickets/:id/transitions`.
 - **Maps to:** AC-SM-01 – AC-SM-05
 - **Suggested test:** INT
 - **Setup:** `createdb ticket_management_test` · `NODE_ENV=test npm run migrate` · `NODE_ENV=test npm run seed`
@@ -448,12 +462,12 @@ flowchart LR
 
 - **Epic:** Tests
 - **Deliverables:** `backend/tests/tickets.integration.test.js`
-- **Depends on:** TASK-TEST-02
-- **Status:** Pending verification
+- **Depends on:** TASK-API-10b, TASK-DB-04
+- **Status:** Done
 - **Acceptance criteria:**
-  - **Given** a ticket in `Open`, **when** `PATCH` sets `status` to `Closed`, **then** response is `422` and status remains `Open`.
-  - **Given** a ticket in `Closed`, **when** `PATCH` sets `status` to `Open`, **then** response is `422`.
-  - **Given** a ticket in `Cancelled`, **when** `PATCH` sets `status` to `In Progress`, **then** response is `422`.
+  - **Given** a ticket in `Open`, **when** `POST .../transitions` sets `status` to `Closed`, **then** response is `422` and status remains `Open`.
+  - **Given** a ticket in `Closed`, **when** `POST .../transitions` sets `status` to `Open`, **then** response is `422`.
+  - **Given** a ticket in `Cancelled`, **when** `POST .../transitions` sets `status` to `In Progress`, **then** response is `422`.
 - **Maps to:** AC-SM-06 – AC-SM-08, AC-API-20
 - **Suggested test:** INT
 

@@ -60,17 +60,17 @@ sequenceDiagram
     participant SM as stateMachine
     participant DB as PostgreSQL
 
-    UI->>API: PATCH /api/tickets/:id + X-User-Id
+    UI->>API: POST /api/tickets/:id/transitions + X-User-Id
     API->>MW: resolve acting user
-    MW->>SVC: updateTicket(id, body)
+    MW->>SVC: transitionTicket(id, { status })
     SVC->>DB: SELECT existing ticket
-    alt status change requested
-        SVC->>SM: canTransition(from, to)
+    SVC->>SM: canTransition(from, to)
+    alt invalid transition
         SM-->>SVC: false
         SVC-->>API: 422 InvalidTransitionError
-    else valid update
-        SVC->>DB: UPDATE ticket
-        SVC-->>API: updated ticket
+    else valid transition
+        SVC->>DB: UPDATE ticket status
+        SVC-->>API: updated ticket + allowedTransitions
     end
     API-->>UI: JSON response
 ```
@@ -116,7 +116,7 @@ ticket-management/
 | Topic | Decision |
 |-------|----------|
 | Identity | `X-User-Id` header on writes; `createdBy` set server-side; UI user picker + `localStorage` |
-| Status changes | `PATCH /api/tickets/:id` only; validated by `stateMachine.js` |
+| Status changes | `POST /api/tickets/:id/transitions` only; validated by `stateMachine.js`. `PATCH` rejects `status` (field updates only). |
 | Search | Case-insensitive `ILIKE` on `title` and `description`; AND with `status` filter |
 | Terminal states | `Closed`, `Cancelled` — no further status transitions; other fields still editable |
 | Out of scope | Auth, user CRUD, ticket delete, comment edit/delete, pagination |
@@ -275,11 +275,12 @@ Seed script: `backend/seeds/run.js`
 | `GET` | `/api/tickets` | — | List tickets (search + filter) |
 | `GET` | `/api/tickets/:id` | — | Ticket detail + comments + `allowedTransitions` |
 | `POST` | `/api/tickets` | `X-User-Id` optional | Create ticket |
-| `PATCH` | `/api/tickets/:id` | `X-User-Id` optional | Update ticket (incl. status) |
+| `PATCH` | `/api/tickets/:id` | `X-User-Id` optional | Update ticket fields (not status) |
+| `POST` | `/api/tickets/:id/transitions` | `X-User-Id` optional | Change ticket status (state machine) |
 | `GET` | `/api/tickets/:id/comments` | — | List comments for ticket |
 | `POST` | `/api/tickets/:id/comments` | `X-User-Id` optional | Add comment |
 
-**Not implemented (Core):** `DELETE`, `POST /api/users`, `POST .../transitions`, comment PATCH/DELETE.
+**Not implemented (Core):** `DELETE`, `POST /api/users`, comment PATCH/DELETE.
 
 ### 3.2 Common conventions
 
@@ -435,7 +436,7 @@ Create a new ticket. Status is always `Open`; `createdBy` from `X-User-Id`.
 
 ### 3.8 `PATCH /api/tickets/:id`
 
-Partial update. Status changes validated by state machine. Non-status fields editable in terminal states.
+Partial update of **non-status** fields. Non-status fields remain editable in terminal states (`Closed`, `Cancelled`). Sending `status` in the body is rejected with `400` (strict schema) — use the transitions endpoint instead.
 
 **Request body** (at least one field required)
 
@@ -444,19 +445,37 @@ Partial update. Status changes validated by state machine. Non-status fields edi
   "title": "string (optional)",
   "description": "string (optional)",
   "priority": "Low | Medium | High (optional)",
-  "assignedTo": "uuid | null (optional)",
-  "status": "Open | In Progress | Resolved | Closed | Cancelled (optional)"
+  "assignedTo": "uuid | null (optional)"
+}
+```
+
+| | |
+|---|---|
+| **Response** | `200` — updated ticket object |
+| **Errors** | `400` validation / unknown fields (including `status`) · `404` not found |
+
+---
+
+### 3.9 `POST /api/tickets/:id/transitions`
+
+Change ticket status. Validated by `stateMachine.js`. To update fields and status together, call `PATCH` then `POST .../transitions` (or the reverse).
+
+**Request body**
+
+```json
+{
+  "status": "Open | In Progress | Resolved | Closed | Cancelled (required)"
 }
 ```
 
 | | |
 |---|---|
 | **Response** | `200` — updated ticket + `allowedTransitions` |
-| **Errors** | `400` validation · `404` not found · `422` invalid transition |
+| **Errors** | `400` invalid status enum · `404` not found · `422` invalid transition |
 
 ---
 
-### 3.9 `GET /api/tickets/:id/comments`
+### 3.10 `GET /api/tickets/:id/comments`
 
 List comments for a ticket, oldest first.
 
@@ -467,7 +486,7 @@ List comments for a ticket, oldest first.
 
 ---
 
-### 3.10 `POST /api/tickets/:id/comments`
+### 3.11 `POST /api/tickets/:id/comments`
 
 Add a comment. Allowed on tickets in any status (including `Closed` / `Cancelled`).
 

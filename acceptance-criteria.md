@@ -29,17 +29,18 @@ Testable acceptance criteria for Core features. One criterion per feature, deriv
 
 | ID | Feature | Acceptance criterion | Test |
 |----|---------|---------------------|------|
-| AC-SM-01 | Open → In Progress | **Given** a ticket in status `Open`, **when** `PATCH /api/tickets/:id` sets `status` to `In Progress`, **then** the response is `200` and the ticket status is `In Progress`. | INT |
-| AC-SM-02 | Open → Cancelled | **Given** a ticket in status `Open`, **when** `PATCH /api/tickets/:id` sets `status` to `Cancelled`, **then** the response is `200` and the ticket status is `Cancelled`. | INT |
-| AC-SM-03 | In Progress → Resolved | **Given** a ticket in status `In Progress`, **when** `PATCH /api/tickets/:id` sets `status` to `Resolved`, **then** the response is `200` and the ticket status is `Resolved`. | INT |
-| AC-SM-04 | In Progress → Cancelled | **Given** a ticket in status `In Progress`, **when** `PATCH /api/tickets/:id` sets `status` to `Cancelled`, **then** the response is `200` and the ticket status is `Cancelled`. | INT |
-| AC-SM-05 | Resolved → Closed | **Given** a ticket in status `Resolved`, **when** `PATCH /api/tickets/:id` sets `status` to `Closed`, **then** the response is `200` and the ticket status is `Closed`. | INT |
-| AC-SM-06 | Reject invalid transitions | **Given** a ticket in any status, **when** `PATCH /api/tickets/:id` requests a transition not listed in AC-SM-01–AC-SM-05, **then** the API responds with `422`, returns a clear error message, and the ticket status in the database is unchanged. | INT |
-| AC-SM-07 | Reject skipped transitions | **Given** a ticket in status `Open`, **when** `PATCH /api/tickets/:id` sets `status` to `Closed`, **then** the API responds with `422` and the status remains `Open`. | INT |
-| AC-SM-08 | Terminal states are final | **Given** a ticket in status `Closed` or `Cancelled`, **when** `PATCH /api/tickets/:id` attempts any status change, **then** the API responds with `422` and the status is unchanged. | INT |
+| AC-SM-01 | Open → In Progress | **Given** a ticket in status `Open`, **when** `POST /api/tickets/:id/transitions` sets `status` to `In Progress`, **then** the response is `200` and the ticket status is `In Progress`. | INT |
+| AC-SM-02 | Open → Cancelled | **Given** a ticket in status `Open`, **when** `POST /api/tickets/:id/transitions` sets `status` to `Cancelled`, **then** the response is `200` and the ticket status is `Cancelled`. | INT |
+| AC-SM-03 | In Progress → Resolved | **Given** a ticket in status `In Progress`, **when** `POST /api/tickets/:id/transitions` sets `status` to `Resolved`, **then** the response is `200` and the ticket status is `Resolved`. | INT |
+| AC-SM-04 | In Progress → Cancelled | **Given** a ticket in status `In Progress`, **when** `POST /api/tickets/:id/transitions` sets `status` to `Cancelled`, **then** the response is `200` and the ticket status is `Cancelled`. | INT |
+| AC-SM-05 | Resolved → Closed | **Given** a ticket in status `Resolved`, **when** `POST /api/tickets/:id/transitions` sets `status` to `Closed`, **then** the response is `200` and the ticket status is `Closed`. | INT |
+| AC-SM-06 | Reject invalid transitions | **Given** a ticket in any status, **when** `POST /api/tickets/:id/transitions` requests a transition not listed in AC-SM-01–AC-SM-05, **then** the API responds with `422`, returns a clear error message, and the ticket status in the database is unchanged. | INT |
+| AC-SM-07 | Reject skipped transitions | **Given** a ticket in status `Open`, **when** `POST /api/tickets/:id/transitions` sets `status` to `Closed`, **then** the API responds with `422` and the status remains `Open`. | INT |
+| AC-SM-08 | Terminal states are final | **Given** a ticket in status `Closed` or `Cancelled`, **when** `POST /api/tickets/:id/transitions` attempts any status change, **then** the API responds with `422` and the status is unchanged. | INT |
 | AC-SM-09 | Backend-only enforcement | **Given** a direct API call (bypassing the UI) with an invalid transition, **when** the request is processed, **then** the backend rejects it per AC-SM-06 (UI hiding alone is not sufficient). | INT |
-| AC-SM-10 | Combined field + status update | **Given** a ticket in status `Open`, **when** `PATCH /api/tickets/:id` sets `status` to `In Progress` and updates `title` in the same request, **then** both changes persist if the transition is valid. | INT |
+| AC-SM-10 | Combined field + status update | **Given** a ticket in status `Open`, **when** the client calls `PATCH /api/tickets/:id` to update `title` and then `POST /api/tickets/:id/transitions` to set `status` to `In Progress`, **then** both changes persist. | INT |
 | AC-SM-11 | Edit fields in terminal state | **Given** a ticket in status `Closed` or `Cancelled`, **when** `PATCH /api/tickets/:id` updates `title`, `description`, `priority`, or `assignedTo` without changing `status`, **then** the response is `200` and the non-status fields are updated. | INT |
+| AC-SM-12 | Status rejected on PATCH | **Given** an existing ticket, **when** `PATCH /api/tickets/:id` includes a `status` field, **then** the API responds with `400` (unknown field) and the ticket status is unchanged. | INT |
 
 ---
 
@@ -87,7 +88,7 @@ Testable acceptance criteria for Core features. One criterion per feature, deriv
 | AC-API-17 | Required field validation | **Given** a create or update request missing required fields (e.g. empty `title`), **when** the request is sent, **then** the API responds with `400` and a JSON body containing `error` and optional `details`. | API |
 | AC-API-18 | Invalid enum validation | **Given** a request with an invalid `status` or `priority` value, **when** the request is sent, **then** the API responds with `400` and a validation error. | API |
 | AC-API-19 | Invalid foreign key | **Given** a request with `assignedTo` set to a non-existent user id, **when** the request is sent, **then** the API responds with `400` and a field-level error for `assignedTo`. | API |
-| AC-API-20 | Invalid transition error code | **Given** an invalid status transition, **when** `PATCH /api/tickets/:id` is called, **then** the API responds with `422` (not `400` or `500`). | INT |
+| AC-API-20 | Invalid transition error code | **Given** an invalid status transition, **when** `POST /api/tickets/:id/transitions` is called, **then** the API responds with `422` (not `400` or `500`). | INT |
 | AC-API-21 | Consistent error shape | **Given** any failed API request (validation, not found, invalid transition), **when** the error response is inspected, **then** the body includes an `error` string and, for validation failures, a `details` array when applicable. | API |
 
 ---
@@ -154,11 +155,11 @@ These features are **out of scope**. Criteria verify absence, not implementation
 | Source requirement | Acceptance IDs |
 |--------------------|----------------|
 | FR-DM-01 – FR-DM-08 | AC-DM-01 – AC-DM-10 |
-| FR-SM-01 – FR-SM-06 | AC-SM-01 – AC-SM-11 |
+| FR-SM-01 – FR-SM-06 | AC-SM-01 – AC-SM-12 |
 | FR-API-01 – FR-API-11 | AC-API-01 – AC-API-21 |
 | FR-FE-01 – FR-FE-06 | AC-FE-01 – AC-FE-13 |
 | FR-DB-01 – FR-DB-03 | AC-DB-01 – AC-DB-04 |
 | FR-DOC-01 | AC-DOC-01 – AC-DOC-06 |
 | Out of scope | AC-NO-01 – AC-NO-04 |
 
-**Total Core criteria:** 58 testable acceptance criteria.
+**Total Core criteria:** 59 testable acceptance criteria.

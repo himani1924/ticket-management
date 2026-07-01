@@ -20,7 +20,7 @@ class ValidationError extends AppError {
 
 class InvalidTransitionError extends AppError {
   constructor(message = 'Invalid status transition') {
-    super(message, 400);
+    super(message, 422);
   }
 }
 
