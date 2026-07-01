@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { api } from '../api/client';
 import CommentSection from './CommentSection';
 import ErrorMessage from './ErrorMessage';
+import TicketDetailForm from './TicketDetailForm';
 
 function statusClass(status) {
   return `status-badge status-${status.replace(/\s+/g, '-').toLowerCase()}`;
@@ -10,8 +10,15 @@ function statusClass(status) {
 
 export default function TicketDetail({ ticketId }) {
   const [ticket, setTicket] = useState(null);
+  const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [loadError, setLoadError] = useState('');
+
+  const [saveError, setSaveError] = useState('');
+  const [saveErrorDetails, setSaveErrorDetails] = useState([]);
+  const [saving, setSaving] = useState(false);
+  const [saveSuccess, setSaveSuccess] = useState('');
+
   const [transitionError, setTransitionError] = useState('');
   const [transitioning, setTransitioning] = useState(false);
 
@@ -20,12 +27,18 @@ export default function TicketDetail({ ticketId }) {
 
     async function load() {
       setLoading(true);
-      setError('');
+      setLoadError('');
       try {
-        const data = await api.getTicket(ticketId);
-        if (!cancelled) setTicket(data);
+        const [ticketData, usersData] = await Promise.all([
+          api.getTicket(ticketId),
+          api.getUsers(),
+        ]);
+        if (!cancelled) {
+          setTicket(ticketData);
+          setUsers(usersData);
+        }
       } catch (err) {
-        if (!cancelled) setError(err.message || 'Failed to load ticket');
+        if (!cancelled) setLoadError(err.message || 'Failed to load ticket');
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -37,21 +50,43 @@ export default function TicketDetail({ ticketId }) {
     };
   }, [ticketId]);
 
+  async function handleSave(data) {
+    setSaveError('');
+    setSaveErrorDetails([]);
+    setSaveSuccess('');
+    setSaving(true);
+    try {
+      await api.updateTicket(ticketId, data);
+      const refreshed = await api.getTicket(ticketId);
+      setTicket(refreshed);
+      setSaveSuccess('Changes saved.');
+    } catch (err) {
+      setSaveError(err.message || 'Failed to save changes');
+      setSaveErrorDetails(err.details || []);
+    } finally {
+      setSaving(false);
+    }
+  }
+
   async function handleTransition(status) {
     setTransitionError('');
     setTransitioning(true);
     try {
       const updated = await api.transitionTicket(ticketId, status);
-      setTicket(updated);
+      setTicket((prev) => ({
+        ...updated,
+        comments: prev?.comments ?? updated.comments,
+      }));
+      setSaveSuccess(`Status changed to ${status}.`);
     } catch (err) {
-      setTransitionError(err.message);
+      setTransitionError(err.message || 'Invalid status transition');
     } finally {
       setTransitioning(false);
     }
   }
 
   if (loading) return <p className="muted">Loading ticket...</p>;
-  if (error) return <ErrorMessage message={error} />;
+  if (loadError) return <ErrorMessage message={loadError} />;
   if (!ticket) return null;
 
   return (
@@ -62,17 +97,7 @@ export default function TicketDetail({ ticketId }) {
           <span className={statusClass(ticket.status)}>{ticket.status}</span>
         </div>
 
-        <p className="ticket-description">{ticket.description}</p>
-
         <dl className="meta-grid">
-          <div>
-            <dt>Priority</dt>
-            <dd>{ticket.priority}</dd>
-          </div>
-          <div>
-            <dt>Assignee</dt>
-            <dd>{ticket.assignedToUser?.name || 'Unassigned'}</dd>
-          </div>
           <div>
             <dt>Created by</dt>
             <dd>{ticket.createdByUser?.name}</dd>
@@ -87,31 +112,46 @@ export default function TicketDetail({ ticketId }) {
           </div>
         </dl>
 
-        <div className="actions">
-          <Link to={`/tickets/${ticketId}/edit`} className="button-link">
-            Edit ticket
-          </Link>
-        </div>
-
-        {ticket.allowedTransitions?.length > 0 && (
-          <div className="transitions">
-            <h3>Change status</h3>
-            <ErrorMessage message={transitionError} />
-            <div className="transition-buttons">
-              {ticket.allowedTransitions.map((nextStatus) => (
-                <button
-                  key={nextStatus}
-                  type="button"
-                  disabled={transitioning}
-                  onClick={() => handleTransition(nextStatus)}
-                >
-                  → {nextStatus}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
+        {saveSuccess && <p className="success-banner">{saveSuccess}</p>}
       </div>
+
+      <div className="panel">
+        <TicketDetailForm
+          ticket={ticket}
+          users={users}
+          onSave={handleSave}
+          error={saveError}
+          errorDetails={saveErrorDetails}
+          isSubmitting={saving}
+        />
+      </div>
+
+      {ticket.allowedTransitions?.length > 0 ? (
+        <div className="panel transitions">
+          <h3>Change status</h3>
+          <p className="muted section-hint">
+            Only valid next statuses are shown for the current state.
+          </p>
+          <ErrorMessage message={transitionError} />
+          <div className="transition-buttons">
+            {ticket.allowedTransitions.map((nextStatus) => (
+              <button
+                key={nextStatus}
+                type="button"
+                disabled={transitioning || saving}
+                onClick={() => handleTransition(nextStatus)}
+              >
+                → {nextStatus}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <div className="panel transitions">
+          <h3>Status</h3>
+          <p className="muted">This ticket is in a terminal state and cannot be transitioned.</p>
+        </div>
+      )}
 
       <CommentSection ticketId={ticketId} comments={ticket.comments || []} />
     </div>

@@ -210,6 +210,54 @@ h1 {
 .status-closed { background: #e5e7eb; color: #374151; }
 .status-cancelled { background: #fee2e2; color: #b91c1c; }
 
+.ticket-detail-form h3,
+.comments-section h3,
+.transitions h3 {
+  margin: 0 0 0.75rem;
+  font-size: 1.1rem;
+}
+
+.comments-section h4 {
+  margin: 1rem 0 0.5rem;
+  font-size: 0.95rem;
+}
+
+.section-hint {
+  margin: 0 0 0.75rem;
+  font-size: 0.9rem;
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+@media (max-width: 600px) {
+  .form-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ticket-detail-form {
+  margin: 0;
+}
+
+.comment-body {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.success-banner {
+  background: #ecfdf5;
+  color: #047857;
+  border: 1px solid #a7f3d0;
+  padding: 0.6rem 0.75rem;
+  border-radius: 4px;
+  margin: 0.75rem 0 0;
+  font-size: 0.9rem;
+}
+
 .detail-header {
   display: flex;
   justify-content: space-between;
@@ -219,6 +267,10 @@ h1 {
 
 .ticket-description {
   white-space: pre-wrap;
+}
+
+.transitions {
+  margin-bottom: 1rem;
 }
 
 .meta-grid {
