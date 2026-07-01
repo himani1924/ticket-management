@@ -1,7 +1,7 @@
 const { z } = require('zod');
 const { query } = require('../db');
-const { NotFoundError, ValidationError, InvalidTransitionError } = require('../errors');
-const { canTransition, VALID_STATUSES } = require('../stateMachine');
+const { NotFoundError, ValidationError } = require('../errors');
+const { VALID_STATUSES } = require('../stateMachine');
 const userService = require('./userService');
 
 const PRIORITIES = ['Low', 'Medium', 'High'];
@@ -19,11 +19,15 @@ const updateTicketSchema = z
     description: z.string().min(1).optional(),
     priority: z.enum(PRIORITIES).optional(),
     assignedTo: z.string().uuid().nullable().optional(),
-    status: z.enum(VALID_STATUSES).optional(),
   })
+  .strict()
   .refine((data) => Object.keys(data).length > 0, {
     message: 'At least one field is required',
   });
+
+const createCommentSchema = z.object({
+  message: z.string().min(1, 'Message is required'),
+});
 
 function mapTicket(row) {
   if (!row) return null;
@@ -137,19 +141,11 @@ async function createTicket(data, createdBy) {
 }
 
 async function updateTicket(id, data) {
-  const existing = await getTicketById(id);
+  await getTicketById(id);
   const parsed = updateTicketSchema.parse(data);
 
   if (parsed.assignedTo !== undefined) {
     await validateAssignedTo(parsed.assignedTo);
-  }
-
-  if (parsed.status !== undefined && parsed.status !== existing.status) {
-    if (!canTransition(existing.status, parsed.status)) {
-      throw new InvalidTransitionError(
-        `Cannot transition from "${existing.status}" to "${parsed.status}"`
-      );
-    }
   }
 
   const fields = [];
@@ -166,7 +162,6 @@ async function updateTicket(id, data) {
   if (parsed.description !== undefined) setField('description', parsed.description);
   if (parsed.priority !== undefined) setField('priority', parsed.priority);
   if (parsed.assignedTo !== undefined) setField('assigned_to', parsed.assignedTo);
-  if (parsed.status !== undefined) setField('status', parsed.status);
 
   setField('updated_at', new Date());
 
@@ -188,9 +183,8 @@ async function listComments(ticketId) {
   return result.rows.map(mapComment);
 }
 
-async function createComment(ticketId, message, createdBy) {
-  const schema = z.object({ message: z.string().min(1, 'Message is required') });
-  const parsed = schema.parse({ message });
+async function createComment(ticketId, data, createdBy) {
+  const parsed = createCommentSchema.parse(data);
   await getTicketById(ticketId);
 
   const result = await query(

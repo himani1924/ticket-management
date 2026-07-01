@@ -16,7 +16,7 @@ router.post('/', async (req, res, next) => {
   try {
     const comment = await ticketService.createComment(
       req.params.id,
-      req.body.message,
+      req.body,
       req.currentUserId
     );
     res.status(201).json(comment);
