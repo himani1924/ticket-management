@@ -10,6 +10,8 @@ Full-stack support ticket management system with React, Node.js/Express, and Pos
 
 ## Quick start
 
+For detailed step-by-step instructions (including troubleshooting), see **[docs/setup.md](docs/setup.md)**.
+
 ### 1. Create databases
 
 ```bash
@@ -112,6 +114,8 @@ Write requests accept `X-User-Id` header for the acting user (UI user picker).
 
 - [project-context.md](project-context.md) — domain rules and requirements
 - [docs/design.md](docs/design.md) — technical design, API contract, ERD
+- [docs/setup.md](docs/setup.md) — step-by-step local setup guide
+- [docs/tasks.md](docs/tasks.md) — implementation tasks and acceptance criteria
 
 ## Default seeded users
 
@@ -120,3 +124,5 @@ Write requests accept `X-User-Id` header for the acting user (UI user picker).
 | Alice Admin | `00000000-0000-0000-0000-000000000001` |
 | Bob Support | `00000000-0000-0000-0000-000000000002` |
 | Carol Agent | `00000000-0000-0000-0000-000000000003` |
+| Dave Engineer | `00000000-0000-0000-0000-000000000004` |
+| Eve Manager | `00000000-0000-0000-0000-000000000005` |

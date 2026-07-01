@@ -251,9 +251,9 @@ JSON responses use camelCase; database uses snake_case.
 
 | Entity | Count | Notes |
 |--------|-------|-------|
-| Users | 3 | Fixed UUIDs `…0001` (Alice), `…0002` (Bob), `…0003` (Carol) |
-| Tickets | 8 | At least one per status |
-| Comments | 2 per ticket | Created during seed |
+| Users | 5 | Fixed UUIDs `…0001` (Alice) through `…0005` (Eve) |
+| Tickets | 10 | At least one per status; all priorities |
+| Comments | 1–3 per ticket | Varied authors |
 
 Migration file: `backend/migrations/1730000000000_initial-schema.js`  
 Seed script: `backend/seeds/run.js`
@@ -473,4 +473,5 @@ Add a comment. Allowed on tickets in any status (including `Closed` / `Cancelled
 | [project-context.md](../project-context.md) | Domain rules, requirements, out-of-scope |
 | [acceptance-criteria.md](../acceptance-criteria.md) | Testable criteria mapped to features |
 | [tasks.md](tasks.md) | Implementation tasks with per-task acceptance criteria |
+| [setup.md](setup.md) | Step-by-step local setup guide |
 | [README.md](../README.md) | Local setup and run instructions |

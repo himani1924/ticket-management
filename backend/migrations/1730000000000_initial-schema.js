@@ -27,6 +27,14 @@ exports.up = (pgm) => {
     created_at: { type: 'timestamptz', notNull: true, default: pgm.func('now()') },
   });
 
+  pgm.addConstraint('tickets', 'tickets_priority_check', {
+    check: "priority IN ('Low', 'Medium', 'High')",
+  });
+
+  pgm.addConstraint('tickets', 'tickets_status_check', {
+    check: "status IN ('Open', 'In Progress', 'Resolved', 'Closed', 'Cancelled')",
+  });
+
   pgm.createIndex('tickets', 'status');
   pgm.createIndex('comments', 'ticket_id');
 };
