@@ -472,4 +472,5 @@ Add a comment. Allowed on tickets in any status (including `Closed` / `Cancelled
 |----------|---------|
 | [project-context.md](../project-context.md) | Domain rules, requirements, out-of-scope |
 | [acceptance-criteria.md](../acceptance-criteria.md) | Testable criteria mapped to features |
+| [tasks.md](tasks.md) | Implementation tasks with per-task acceptance criteria |
 | [README.md](../README.md) | Local setup and run instructions |
