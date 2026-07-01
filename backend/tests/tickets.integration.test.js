@@ -8,6 +8,25 @@ const { pool } = require('../src/db');
 const ALICE = '00000000-0000-0000-0000-000000000001';
 const BOB = '00000000-0000-0000-0000-000000000002';
 
+async function createTicket(overrides = {}) {
+  return request(app)
+    .post('/api/tickets')
+    .set('X-User-Id', ALICE)
+    .send({
+      title: 'Test ticket',
+      description: 'Test description for integration tests',
+      priority: 'Medium',
+      ...overrides,
+    });
+}
+
+async function transitionTicket(ticketId, status) {
+  return request(app)
+    .post(`/api/tickets/${ticketId}/transitions`)
+    .set('X-User-Id', ALICE)
+    .send({ status });
+}
+
 describe('Ticket API integration', () => {
   beforeAll(async () => {
     await pool.query('SELECT 1');
@@ -120,13 +139,13 @@ describe('Ticket API integration', () => {
       expect(res.body.status).toBe('Open');
     });
 
-    test('rejects status updates with 400', async () => {
+    test('rejects status updates via PATCH with 400', async () => {
       const created = await request(app)
         .post('/api/tickets')
         .set('X-User-Id', ALICE)
         .send({
           title: 'No status change',
-          description: 'Status not supported yet',
+          description: 'Use transitions endpoint',
         });
 
       const res = await request(app)
@@ -156,6 +175,86 @@ describe('Ticket API integration', () => {
       expect(res.status).toBe(400);
       expect(res.body.details).toEqual(
         expect.arrayContaining([expect.objectContaining({ field: 'assignedTo' })])
+      );
+    });
+  });
+
+  describe('POST /api/tickets/:id/transitions — status transitions', () => {
+    test('Open -> In Progress', async () => {
+      const created = await createTicket({ title: 'Transition Open to IP' });
+      expect(created.status).toBe(201);
+      const res = await transitionTicket(created.body.id, 'In Progress');
+      expect(res.status).toBe(200);
+      expect(res.body.status).toBe('In Progress');
+    });
+
+    test('Open -> Cancelled', async () => {
+      const created = await createTicket({ title: 'Transition Open to Cancelled' });
+      const res = await transitionTicket(created.body.id, 'Cancelled');
+      expect(res.status).toBe(200);
+      expect(res.body.status).toBe('Cancelled');
+    });
+
+    test('In Progress -> Resolved', async () => {
+      const created = await createTicket({ title: 'Transition IP to Resolved' });
+      await transitionTicket(created.body.id, 'In Progress');
+      const res = await transitionTicket(created.body.id, 'Resolved');
+      expect(res.status).toBe(200);
+      expect(res.body.status).toBe('Resolved');
+    });
+
+    test('In Progress -> Cancelled', async () => {
+      const created = await createTicket({ title: 'Transition IP to Cancelled' });
+      await transitionTicket(created.body.id, 'In Progress');
+      const res = await transitionTicket(created.body.id, 'Cancelled');
+      expect(res.status).toBe(200);
+      expect(res.body.status).toBe('Cancelled');
+    });
+
+    test('Resolved -> Closed', async () => {
+      const created = await createTicket({ title: 'Transition Resolved to Closed' });
+      await transitionTicket(created.body.id, 'In Progress');
+      await transitionTicket(created.body.id, 'Resolved');
+      const res = await transitionTicket(created.body.id, 'Closed');
+      expect(res.status).toBe(200);
+      expect(res.body.status).toBe('Closed');
+    });
+
+    test('Open -> Closed is rejected with 400 and clear message', async () => {
+      const created = await createTicket({ title: 'Invalid Open to Closed' });
+      const res = await transitionTicket(created.body.id, 'Closed');
+      expect(res.status).toBe(400);
+      expect(res.body.error).toMatch(/Cannot transition from "Open" to "Closed"/);
+
+      const detail = await request(app).get(`/api/tickets/${created.body.id}`);
+      expect(detail.body.status).toBe('Open');
+    });
+
+    test('Closed -> Open is rejected with 400', async () => {
+      const created = await createTicket({ title: 'Invalid Closed to Open' });
+      await transitionTicket(created.body.id, 'In Progress');
+      await transitionTicket(created.body.id, 'Resolved');
+      await transitionTicket(created.body.id, 'Closed');
+
+      const res = await transitionTicket(created.body.id, 'Open');
+      expect(res.status).toBe(400);
+      expect(res.body.error).toContain('Cannot transition');
+    });
+
+    test('Cancelled -> In Progress is rejected with 400', async () => {
+      const created = await createTicket({ title: 'Invalid Cancelled to IP' });
+      await transitionTicket(created.body.id, 'Cancelled');
+
+      const res = await transitionTicket(created.body.id, 'In Progress');
+      expect(res.status).toBe(400);
+      expect(res.body.error).toContain('Cannot transition');
+    });
+
+    test('GET ticket includes allowedTransitions', async () => {
+      const created = await createTicket({ title: 'Allowed transitions list' });
+      const res = await request(app).get(`/api/tickets/${created.body.id}`);
+      expect(res.body.allowedTransitions).toEqual(
+        expect.arrayContaining(['In Progress', 'Cancelled'])
       );
     });
   });

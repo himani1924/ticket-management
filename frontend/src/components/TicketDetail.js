@@ -35,7 +35,7 @@ export default function TicketDetail({ ticketId, onUpdated }) {
   async function handleTransition(status) {
     setTransitionError('');
     try {
-      const updated = await api.updateTicket(ticketId, { status });
+      const updated = await api.transitionTicket(ticketId, status);
       setTicket(updated);
       onUpdated?.(updated);
     } catch (err) {

@@ -10,7 +10,7 @@ const ALLOWED_TRANSITIONS = {
 
 function canTransition(fromStatus, toStatus) {
   if (fromStatus === toStatus) {
-    return true;
+    return false;
   }
   const allowed = ALLOWED_TRANSITIONS[fromStatus] || [];
   return allowed.includes(toStatus);

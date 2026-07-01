@@ -1,7 +1,7 @@
 const { z } = require('zod');
 const { query } = require('../db');
-const { NotFoundError, ValidationError } = require('../errors');
-const { VALID_STATUSES } = require('../stateMachine');
+const { NotFoundError, ValidationError, InvalidTransitionError } = require('../errors');
+const { canTransition, VALID_STATUSES } = require('../stateMachine');
 const userService = require('./userService');
 
 const PRIORITIES = ['Low', 'Medium', 'High'];
@@ -27,6 +27,10 @@ const updateTicketSchema = z
 
 const createCommentSchema = z.object({
   message: z.string().min(1, 'Message is required'),
+});
+
+const transitionSchema = z.object({
+  status: z.enum(VALID_STATUSES, { message: 'Invalid status value' }),
 });
 
 function mapTicket(row) {
@@ -170,6 +174,23 @@ async function updateTicket(id, data) {
   return getTicketById(id);
 }
 
+async function transitionTicket(id, data) {
+  const existing = await getTicketById(id);
+  const parsed = transitionSchema.parse(data);
+
+  if (!canTransition(existing.status, parsed.status)) {
+    throw new InvalidTransitionError(
+      `Cannot transition from "${existing.status}" to "${parsed.status}"`
+    );
+  }
+
+  await query(
+    `UPDATE tickets SET status = $1, updated_at = $2 WHERE id = $3`,
+    [parsed.status, new Date(), id]
+  );
+  return getTicketById(id);
+}
+
 async function listComments(ticketId) {
   await getTicketById(ticketId);
   const result = await query(
@@ -211,6 +232,7 @@ module.exports = {
   getTicketById,
   createTicket,
   updateTicket,
+  transitionTicket,
   listComments,
   createComment,
 };

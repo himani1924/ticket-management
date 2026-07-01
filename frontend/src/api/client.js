@@ -45,6 +45,11 @@ export const api = {
     request('/tickets', { method: 'POST', body: JSON.stringify(body) }),
   updateTicket: (id, body) =>
     request(`/tickets/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
+  transitionTicket: (id, status) =>
+    request(`/tickets/${id}/transitions`, {
+      method: 'POST',
+      body: JSON.stringify({ status }),
+    }),
   getComments: (ticketId) => request(`/tickets/${ticketId}/comments`),
   addComment: (ticketId, message) =>
     request(`/tickets/${ticketId}/comments`, {

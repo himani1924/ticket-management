@@ -27,8 +27,8 @@ describe('stateMachine', () => {
     expect(canTransition(from, to)).toBe(false);
   });
 
-  test('same status is allowed (no-op)', () => {
-    expect(canTransition('Open', 'Open')).toBe(true);
+  test('same status is not a valid transition', () => {
+    expect(canTransition('Open', 'Open')).toBe(false);
   });
 
   test('terminal states have no outgoing transitions', () => {
